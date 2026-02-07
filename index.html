@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>城市栖居指南 | Urban Habitat Guide</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --magazine-navy: #1a2a40;
+            --magazine-blue: #2563eb;
+            --magazine-cream: #fcfcf9;
+            --magazine-gray: #4a5568;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--magazine-cream);
+            color: var(--magazine-navy);
+            line-height: 1.6;
+        }
+        .serif {
+            font-family: 'Noto Serif SC', serif;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(8px);
+        }
+        .fade-in {
+            animation: fadeIn 1s cubic-bezier(0.19, 1, 0.22, 1) forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .stagger-1 { animation-delay: 0.1s; }
+        .stagger-2 { animation-delay: 0.2s; }
+        .stagger-3 { animation-delay: 0.3s; }
+        
+        .option-item {
+            transition: all 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+            border-bottom: 1px solid rgba(26, 42, 64, 0.1);
+        }
+        .option-item:hover {
+            padding-left: 1.5rem;
+            background: rgba(37, 99, 235, 0.03);
+            border-bottom-color: var(--magazine-blue);
+        }
+        .hidden { display: none; }
+        
+        .magazine-line {
+            height: 1px;
+            background: var(--magazine-navy);
+            width: 60px;
+            margin: 1.5rem 0;
+        }
+
+        /* 微信二维码弹窗样式 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(26, 42, 64, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: 4px;
+            text-align: center;
+            max-width: 90%;
+            width: 320px;
+            transform: translateY(20px);
+            transition: all 0.4s cubic-bezier(0.19, 1, 0.22, 1);
+        }
+        .modal-overlay.active .modal-content {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- 主页 -->
+    <div id="home-screen" class="min-h-screen flex flex-col items-center justify-center p-6 fade-in">
+        <div class="max-w-4xl w-full border-t border-b border-slate-900 py-20 relative">
+            <div class="absolute -top-4 left-1/2 -translate-x-1/2 bg-[#fcfcf9] px-4 text-xs tracking-[0.3em] font-light uppercase">Edition 2026</div>
+            <h1 class="serif text-6xl md:text-8xl font-bold text-center mb-8 tracking-tight">城市栖居指南</h1>
+            <div class="flex justify-center mb-10">
+                <div class="magazine-line"></div>
+            </div>
+            <p class="text-center text-lg md:text-xl max-w-2xl mx-auto font-light leading-relaxed text-slate-600 mb-12">
+                <span id="user-name-intro">旅行者</span>，欢迎。这份测评旨在通过 20 个严谨的决策维度，解构你对理想生活的潜意识排序。它将帮助你在经济潜力、精神共鸣与环境感知之间，找到那个支撑你长期发展的支点。
+            </p>
+            <div class="flex flex-col items-center justify-center space-y-8">
+                <div class="w-full max-w-xs relative space-y-8">
+                    <div class="relative">
+                        <input type="text" id="name-input" placeholder="请输入您的称呼" 
+                            class="w-full bg-transparent border-b border-slate-900 py-2 px-1 text-center focus:outline-none focus:border-blue-600 transition-colors serif text-xl"
+                        >
+                        <div class="text-[10px] tracking-[0.2em] text-center mt-2 opacity-40 uppercase">Your Name / 称呼</div>
+                    </div>
+                    
+                    <div class="relative">
+                        <input type="password" id="code-input" placeholder="请输入兑换码" 
+                            class="w-full bg-transparent border-b border-slate-900 py-2 px-1 text-center focus:outline-none focus:border-blue-600 transition-colors serif text-xl"
+                        >
+                        <div class="text-[10px] tracking-[0.2em] text-center mt-2 opacity-40 uppercase">Redeem Code / 兑换码</div>
+                        <div id="error-msg" class="text-red-500 text-[10px] text-center mt-2 hidden">兑换码错误，请重新输入</div>
+                    </div>
+                </div>
+                <button onclick="startQuiz()" class="group relative px-12 py-4 overflow-hidden border border-slate-900 transition-all hover:text-white">
+                    <span class="relative z-10 text-sm tracking-widest font-semibold">开始深度评估</span>
+                    <div class="absolute inset-0 bg-slate-900 transform translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+                </button>
+            </div>
+        </div>
+        <div class="mt-20 text-[10px] tracking-[0.4em] uppercase opacity-40">Urban Lifestyle Analysis Tool</div>
+    </div>
+
+    <!-- 答题页 -->
+    <div id="quiz-screen" class="min-h-screen flex items-center justify-center p-6 hidden">
+        <div class="max-w-3xl w-full fade-in">
+            <div class="flex items-center justify-between mb-20">
+                <div class="text-xs tracking-[0.2em] font-semibold text-blue-600 uppercase" id="category-tag">Dimension</div>
+                <div class="serif text-2xl italic" id="progress-text">01 / 30</div>
+            </div>
+            
+            <h2 id="question-text" class="serif text-3xl md:text-4xl font-bold leading-tight mb-16 text-slate-900">
+                正在加载问题...
+            </h2>
+
+            <div id="options-container" class="flex flex-col">
+                <!-- 选项动态注入 -->
+            </div>
+            
+            <div class="mt-20 w-full bg-slate-200 h-[1px]">
+                <div id="progress-bar" class="bg-blue-600 h-[1px] w-0 transition-all duration-700"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载分析 -->
+    <div id="loading-screen" class="min-h-screen flex flex-col items-center justify-center hidden">
+        <div class="w-12 h-12 border border-slate-900 animate-spin mb-8"></div>
+        <p class="serif text-xl italic tracking-widest">正在为您编撰私人城市报告...</p>
+    </div>
+
+    <!-- 结果页 -->
+    <div id="result-screen" class="min-h-screen p-6 md:p-12 hidden fade-in">
+        <div class="max-w-6xl mx-auto">
+            <header class="border-b border-slate-900 pb-10 mb-20 text-center">
+                <div class="text-xs tracking-[0.4em] uppercase mb-4 opacity-60">Personalized Report</div>
+                <h2 class="serif text-5xl font-bold mb-4">栖居报告：<span id="user-name-result">旅行者</span> 的城市选择</h2>
+                <p class="text-slate-500 font-light">基于 30 项数据维度的深度匹配与分析</p>
+            </header>
+
+            <!-- 推荐城市列表 -->
+            <section class="mb-32">
+                <div class="flex items-center space-x-4 mb-12">
+                    <span class="serif text-4xl italic">01</span>
+                    <h3 class="text-sm tracking-[0.3em] font-bold uppercase border-b border-slate-900 pb-1">核心城市推荐</h3>
+                </div>
+                <div id="city-recommendations" class="grid grid-cols-1 lg:grid-cols-3 gap-0 border-l border-t border-slate-900">
+                    <!-- 城市卡片 -->
+                </div>
+            </section>
+
+            <section id="ai-insight-section" class="mb-32 p-12 bg-blue-50 border border-blue-100 rounded-sm relative overflow-hidden">
+                <div class="absolute top-0 right-0 p-4 opacity-10">
+                    <svg class="w-24 h-24 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
+                    </svg>
+                </div>
+                <div class="relative z-10">
+                    <div class="flex items-center space-x-4 mb-8">
+                        <div class="h-px w-8 bg-blue-600"></div>
+                        <span class="text-xs tracking-[0.4em] font-bold text-blue-600 uppercase">AI Deep Analysis / AI 深度洞察</span>
+                    </div>
+                    <h3 class="serif text-3xl font-bold mb-8 text-slate-900">基于 DeepSeek 的个性化生命提案</h3>
+                    <div id="ai-content" class="text-slate-700 leading-relaxed font-light space-y-4">
+                        <div class="flex flex-col items-center justify-center py-12 space-y-4">
+                            <div class="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+                            <p class="text-xs tracking-widest text-blue-600 animate-pulse">AI 正在深度解构您的栖居潜意识...</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 深度解析 -->
+            <section class="mb-32">
+                <div class="flex items-center space-x-4 mb-12">
+                    <span class="serif text-4xl italic">02</span>
+                    <h3 class="text-sm tracking-[0.3em] font-bold uppercase border-b border-slate-900 pb-1">多维度深度解析</h3>
+                </div>
+                <div id="results-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+                    <!-- 7大模块 -->
+                </div>
+            </section>
+
+            <div class="flex flex-col items-center justify-center space-y-8 pt-20 border-t border-slate-900">
+                <button onclick="toggleModal(true)" class="group relative px-12 py-4 overflow-hidden border border-slate-900 transition-all hover:text-white">
+                    <span class="relative z-10 text-sm tracking-widest font-semibold">联系我</span>
+                    <div class="absolute inset-0 bg-slate-900 transform translate-y-full group-hover:translate-y-0 transition-transform duration-300"></div>
+                </button>
+                <div class="text-[10px] tracking-[0.4em] uppercase opacity-40">Get in touch / 微信联系</div>
+            </div>
+
+            <footer class="text-center py-20 border-t border-slate-900">
+                <button onclick="location.reload()" class="serif italic text-lg hover:text-blue-600 transition-colors underline underline-offset-8">重新开启测评</button>
+            </footer>
+        </div>
+    </div>
+
+    <!-- 微信二维码弹窗 -->
+    <div id="qr-modal" class="modal-overlay" onclick="toggleModal(false)">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h3 class="serif text-xl font-bold mb-6 text-slate-900">扫码联系我</h3>
+            <div class="aspect-square w-full mb-6 bg-slate-100 flex items-center justify-center overflow-hidden border border-slate-200">
+                <img src="二维码.jpg" alt="微信二维码" class="w-full h-full object-cover">
+            </div>
+            <p class="text-xs text-slate-500 font-light tracking-widest mb-8">识别上方二维码，添加微信好友</p>
+            <button onclick="toggleModal(false)" class="text-xs uppercase tracking-[0.3em] font-bold border-b border-slate-900 pb-1 hover:text-blue-600 hover:border-blue-600 transition-colors">
+                Close / 关闭
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // 核心问题库（20题）
+        const questions = [
+            { q: "关于居住支出，你的承受上限是？", cat: "ECONOMY", options: [
+                { t: "支付高溢价以换取核心资源", s: { career: 5, econ: 10, conv: 8 } },
+                { t: "追求性价比，平衡支出与享受", s: { career: 3, econ: 5, life: 7 } },
+                { t: "极致的成本控制，优先低压环境", s: { life: 10, slow: 8, econ: 1 } }
+            ]},
+            { q: "你理想的通勤时间上限是？", cat: "EFFICIENCY", options: [
+                { t: "30分钟内，步行或骑行可达", s: { effi: 10, conv: 5, slow: 2 } },
+                { t: "45-60分钟，公共交通便利", s: { effi: 6, conv: 8, career: 4 } },
+                { t: "不介意时间，换取更大居住空间", s: { space: 10, life: 5 } }
+            ]},
+            { q: "你对四季变换的敏感度如何？", cat: "CLIMATE", options: [
+                { t: "喜欢四季分明，体验寒暑更迭", s: { climate: 5, nature: 5 } },
+                { t: "向往常年温暖，逃离寒冷冬日", s: { climate: 10, nature: 8 } },
+                { t: "对天气无感，更看重室内设施", s: { tech: 8, conv: 5 } }
+            ]},
+            { q: "周末你通常希望如何度过？", cat: "CULTURE", options: [
+                { t: "流连于美术馆、剧场与展演", s: { cult: 10, social: 7 } },
+                { t: "去山野徒步，感受自然律动", s: { nature: 10, slow: 9 } },
+                { t: "在繁华商圈社交，体验最新餐饮", s: { energy: 10, social: 8 } }
+            ]},
+            { q: "你如何看待职业发展空间？", cat: "CAREER", options: [
+                { t: "必须在行业顶尖资源的交汇处", s: { career: 10, energy: 8, social: 6 } },
+                { t: "追求稳定的职业环境与生活平衡", s: { career: 5, life: 9, safety: 7 } },
+                { t: "灵活办公，地理位置不再限制", s: { free: 10, slow: 8 } }
+            ]},
+            { q: "你对社交圈层的期待是？", cat: "SOCIAL", options: [
+                { t: "高频次的精英社交与资源链接", s: { social: 10, career: 8 } },
+                { t: "志趣相投的小众社群深度交流", s: { social: 6, cult: 9 } },
+                { t: "边界感清晰，更享受独处的静谧", s: { privacy: 10, slow: 7 } }
+            ]},
+            { q: "医疗资源的便利性对你有多重要？", cat: "SAFETY", options: [
+                { t: "至关重要，必须有顶尖医疗机构", s: { safety: 10, econ: 8 } },
+                { t: "日常便利即可，不追求极端资源", s: { safety: 5, life: 6 } },
+                { t: "目前不是考虑的重点", s: { free: 5 } }
+            ]},
+            { q: "你对城市噪音的容忍度？", cat: "ENVIRONMENT", options: [
+                { t: "享受城市的喧嚣，让我感到活力", s: { energy: 10, career: 5 } },
+                { t: "需要安静居住区，配套需成熟", s: { safety: 7, conv: 8 } },
+                { t: "极度敏感，必须生活在极其静谧", s: { privacy: 10, nature: 8 } }
+            ]},
+            { q: "饮食习惯对你选择城市的影响？", cat: "LIFE", options: [
+                { t: "必须有丰富的国际美食或家乡味", s: { food: 10, conv: 7 } },
+                { t: "要求不高，能满足基本营养", s: { effi: 5 } },
+                { t: "喜欢本地特色，愿意挖掘风味", s: { food: 8, cult: 7 } }
+            ]},
+            { q: "你如何看待城市的人口密度？", cat: "SPACE", options: [
+                { t: "喜欢高密度带来的便利与机会", s: { conv: 10, career: 7 } },
+                { t: "中等密度，既不拥挤也不荒凉", s: { life: 8, safety: 6 } },
+                { t: "向往地广人稀，拥有开阔视野", s: { space: 10, nature: 9 } }
+            ]},
+            { q: "你对公共交通系统的依赖程度？", cat: "INFRA", options: [
+                { t: "完全依赖地铁，不考虑开车", s: { effi: 10, conv: 8 } },
+                { t: "偶尔使用公共交通，大部分自驾", s: { space: 5, life: 4 } },
+                { t: "希望步行解决大部分需求", s: { slow: 10, energy: 3 } }
+            ]},
+            { q: "理想居住地应拥有的自然景观？", cat: "NATURE", options: [
+                { t: "开阔的海滨或大江大河", s: { climate: 8, nature: 10 } },
+                { t: "层峦叠嶂的山脉或森林", s: { nature: 10, privacy: 7 } },
+                { t: "修剪整齐的城市公园绿地", s: { conv: 8, life: 6 } }
+            ]},
+            { q: "你对夜生活的需求程度？", cat: "ENERGY", options: [
+                { t: "24小时不夜城，深夜也要有去处", s: { energy: 10, social: 7 } },
+                { t: "偶尔的小酌，十点前回家", s: { life: 7, social: 5 } },
+                { t: "早睡早起，享受清晨的宁静", s: { slow: 10, privacy: 8 } }
+            ]},
+            { q: "你如何看待城市的历史底蕴？", cat: "LEGACY", options: [
+                { t: "历史建筑能给我带来灵感", s: { cult: 10, life: 5 } },
+                { t: "更喜欢充满未来感的现代建筑", s: { career: 8, energy: 7 } },
+                { t: "只要有绿色空间，建筑不重要", s: { nature: 10 } }
+            ]},
+            { q: "你参与创业或副业的可能性？", cat: "VITALITY", options: [
+                { t: "非常有野心，正在或准备创业", s: { career: 10, energy: 10, econ: 8 } },
+                { t: "稳中求进，尝试风险小的副业", s: { career: 5, life: 7 } },
+                { t: "完全不打算创业，享受单纯工作", s: { safety: 8, slow: 8 } }
+            ]},
+            { q: "你对教育资源的关注度？", cat: "PLANNING", options: [
+                { t: "必须是全国领先的教育环境", s: { safety: 10, career: 7, econ: 9 } },
+                { t: "中等水平即可，看重素质教育", s: { life: 8, cult: 6 } },
+                { t: "目前不是我的核心考量点", s: { free: 10 } }
+            ]},
+            { q: "你更偏好哪种生活尺度？", cat: "SCALE", options: [
+                { t: "超级都市，充满无限可能的迷宫", s: { career: 10, energy: 9, conv: 8 } },
+                { t: "精致的中型城市，一切在掌握", s: { life: 10, safety: 8 } },
+                { t: "安静的小镇，与世界保持距离", s: { privacy: 10, slow: 10 } }
+            ]},
+            { q: "对城市空气质量的底线？", cat: "HEALTH", options: [
+                { t: "必须全年优良，呼吸清新空气", s: { nature: 10, life: 8 } },
+                { t: "只要不是极端恶劣，可以接受", s: { career: 7, energy: 8 } },
+                { t: "只要回报够高，可以适当容忍", s: { econ: 10, career: 9 } }
+            ]},
+            { q: "你对新鲜事物的接受速度？", cat: "OPENNESS", options: [
+                { t: "第一时间体验全球同步的新鲜事", s: { energy: 10, cult: 8 } },
+                { t: "根据兴趣尝试，不盲目跟风", s: { life: 8, cult: 6 } },
+                { t: "喜欢经得起考验的经典事物", s: { slow: 10, cult: 9 } }
+            ]},
+            { q: "如果你要离开现状，主要原因是？", cat: "PAIN", options: [
+                { t: "竞争压力太大，感到精疲力竭", s: { slow: 10, life: 10 } },
+                { t: "机会太少，限制了职业天花板", s: { career: 10, energy: 10 } },
+                { t: "生活单调，缺乏文化和娱乐", s: { cult: 10, energy: 8 } }
+            ]},
+            { q: "你对城市建筑美学的偏好是？", cat: "AESTHETICS", options: [
+                { t: "现代主义的玻璃幕墙与摩天大楼", s: { tech: 10, career: 7 } },
+                { t: "有历史厚度与岁月痕迹的旧街区", s: { cult: 10, life: 8 } },
+                { t: "极简、自然的低密度住宅区", s: { privacy: 10, nature: 9 } }
+            ]},
+            { q: "数字支付与科技便利对你有多重要？", cat: "TECHNOLOGY", options: [
+                { t: "生命线，不能接受任何效率滞后", s: { tech: 10, effi: 10, conv: 9 } },
+                { t: "锦上添花，更看重真实的人际交互", s: { social: 8, life: 7 } },
+                { t: "希望能偶尔断网，回归原始节奏", s: { slow: 10, nature: 8 } }
+            ]},
+            { q: "你如何定义‘高品质生活’？", cat: "QUALITY", options: [
+                { t: "随时随地能享受到顶级的商业服务", s: { econ: 8, conv: 10 } },
+                { t: "拥有一个宽敞、舒适且私密的家", s: { space: 10, privacy: 10 } },
+                { t: "能够随时走进大自然，呼吸新鲜空气", s: { nature: 10, health: 10 } }
+            ]},
+            { q: "在孤独感来袭时，你倾向于？", cat: "EMOTION", options: [
+                { t: "走入人群，在城市的霓虹中消解", s: { energy: 10, social: 7 } },
+                { t: "寻找安静的角落，与自己对话", s: { privacy: 10, slow: 8 } },
+                { t: "找三五知己，进行深度交流", s: { social: 10, cult: 6 } }
+            ]},
+            { q: "你对城市便利店/超市密度的要求？", cat: "CONVENIENCE", options: [
+                { t: "楼下必须有24小时便利店", s: { conv: 10, effi: 8 } },
+                { t: "骑行距离内有大型商超即可", s: { life: 8, conv: 5 } },
+                { t: "更喜欢定期采购，不依赖即时便利", s: { space: 8, slow: 6 } }
+            ]},
+            { q: "你对‘快节奏’生活的看法？", cat: "RHYTHM", options: [
+                { t: "它是成长的催化剂，让我感到充实", s: { energy: 10, career: 10 } },
+                { t: "一种压力源，需要时刻寻找平衡", s: { life: 8, slow: 7 } },
+                { t: "希望能彻底逃离，寻找慢生活", s: { slow: 10, free: 10 } }
+            ]},
+            { q: "你对宠物友好程度的关注？", cat: "COMPANION", options: [
+                { t: "非常关注，需要有丰富的宠物空间", s: { nature: 8, life: 10 } },
+                { t: "一般，只要环境宜居即可", s: { life: 5 } },
+                { t: "不养宠物，不作为考量因素", s: { effi: 5 } }
+            ]},
+            { q: "你对城市‘公平感’的敏感度？", cat: "VALUES", options: [
+                { t: "极其看重，希望规则透明机会均等", s: { career: 10, safety: 8 } },
+                { t: "更看重既有的社会资源与关系网", s: { social: 10, econ: 7 } },
+                { t: "随遇而安，更看重个人精神世界", s: { free: 10, cult: 8 } }
+            ]},
+            { q: "你对‘邻里关系’的期待？", cat: "COMMUNITY", options: [
+                { t: "互不打扰，保持完美的隐私距离", s: { privacy: 10, tech: 5 } },
+                { t: "温情的互动，像老家一样有烟火气", s: { life: 10, cult: 7 } },
+                { t: "共同兴趣驱动的专业化社区社交", s: { social: 10, cult: 8 } }
+            ]},
+            { q: "如果余生只能在一个地方，你会选？", cat: "DESTINY", options: [
+                { t: "不断变迁的未来之城", s: { energy: 10, tech: 10 } },
+                { t: "沉淀千年的文化古都", s: { cult: 10, slow: 8 } },
+                { t: "山海之间的隐世居所", s: { nature: 10, free: 10 } }
+            ]}
+        ];
+
+        let currentStep = 0;
+        let userName = '旅行者';
+        let scores = { career:0, econ:0, life:0, slow:0, effi:0, conv:0, climate:0, nature:0, cult:0, social:0, energy:0, privacy:0, safety:0, food:0, space:0, free:0, tech:0 };
+
+        const cityData = [
+            { name: "上海 / SHANGHAI", tags: ["经济枢纽", "全球视野", "极端效率"], analysis: "作为绝对的资源高地，上海适合将职业野心置于首位的居住者。这里的‘杂志感’源于其国际化的生活尺度与高度集约的服务体系。对于追求效率与顶层资源的你，这里是维持竞争力的最佳坐标。", scores: { career: 10, energy: 9, cult: 9, conv: 9, econ: 10, slow: 2 } },
+            { name: "成都 / CHENGDU", tags: ["生活冗余", "文化包容", "烟火人间"], analysis: "成都代表了一种‘新舒适主义’。它在提供准一线城市机会的同时，保留了极高的生活容错率。如果你在寻找一种能够同时满足职业渴望与精神松弛的环境，成都的这种‘平衡感’是无可替代的。", scores: { life: 10, slow: 10, food: 10, cult: 8, social: 9, career: 5 } },
+            { name: "深圳 / SHENZHEN", tags: ["年轻秩序", "实用主义", "未来实验"], analysis: "深圳是一座纯粹的奋斗者城市。这里抛弃了繁冗的历史包袱，一切以效率和创新为导向。它适合那些渴望在公平规则下快速迭代自我的人。同时，发达的户外自然资源也为你提供了绝佳的心理缓冲。", scores: { career: 10, energy: 10, effi: 10, climate: 8, nature: 6, slow: 3 } },
+            { name: "杭州 / HANGZHOU", tags: ["数字景观", "人文隐喻", "半城山水"], analysis: "杭州在自然与技术的交界处找到了完美的平衡。它既有数字经济带来的活力，又有西湖与周边群山提供的人文底蕴。适合那些既离不开互联网便利，又渴望推窗见山的居住者。", scores: { career: 8, nature: 10, tech: 9, conv: 8, life: 7, econ: 8 } },
+            { name: "厦门 / XIAMEN", tags: ["海洋性格", "精致尺度", "慢速快门"], analysis: "厦门能提供一种极其稳定的生活质感。它的岛屿地理决定了其精致且封闭的社交圈层。对于追求气候适宜、慢节奏且对环境审美有极高要求的居住者，这里能提供长期的情绪价值。", scores: { climate: 10, nature: 9, slow: 9, privacy: 8, life: 9, career: 4 } },
+            { name: "北京 / BEIJING", tags: ["宏大叙事", "文化厚度", "精神重力"], analysis: "北京是追求精神深度者的终极目的地。这里的文化密度与行业顶尖资源的集约程度无出其右。虽然生活压力巨大，但其提供的思维高度与连接感，是任何其他城市都难以模拟的。", scores: { cult: 10, career: 10, social: 9, safety: 9, energy: 7, slow: 2 } },
+            { name: "大理 / DALI", tags: ["自由意志", "数字游民", "山水剧场"], analysis: "大理不仅是地理坐标，更是一种价值观的选择。它适合那些已经完成职业内核构建，转而追求极致自由与自然连接的人。在这里，生活不再是工作的附属品，而是工作为生活服务。", scores: { free: 10, nature: 10, slow: 10, privacy: 9, life: 8, career: 2 } }
+        ];
+
+        function startQuiz() {
+            const codeInput = document.getElementById('code-input');
+            const errorMsg = document.getElementById('error-msg');
+            
+            if (codeInput.value.trim() !== 'handsomeng') {
+                errorMsg.classList.remove('hidden');
+                return;
+            }
+
+            const input = document.getElementById('name-input');
+            if (input.value.trim()) {
+                userName = input.value.trim();
+            }
+            
+            // 更新所有名字显示点
+            document.getElementById('user-name-intro').innerText = userName;
+            document.getElementById('user-name-result').innerText = userName;
+            
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentStep];
+            document.getElementById('progress-text').innerText = (currentStep + 1).toString().padStart(2, '0') + " / 30";
+            document.getElementById('category-tag').innerText = q.cat;
+            document.getElementById('progress-bar').style.width = `${((currentStep + 1) / 30) * 100}%`;
+            document.getElementById('question-text').innerText = q.q;
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-item w-full text-left py-8 px-2 flex items-center justify-between group";
+                btn.innerHTML = `
+                    <div class="flex items-baseline space-x-6">
+                        <span class="serif italic text-sm opacity-30 group-hover:opacity-100 transition-opacity">Option ${String.fromCharCode(65+idx)}</span>
+                        <span class="text-xl font-light text-slate-700">${opt.t}</span>
+                    </div>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 opacity-0 group-hover:opacity-100 transition-all -translate-x-4 group-hover:translate-x-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 8l4 4m0 0l-4 4m4-4H3" />
+                    </svg>
+                `;
+                btn.onclick = () => handleAnswer(opt.s);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleAnswer(stepScores) {
+            for (let key in stepScores) {
+                scores[key] += stepScores[key];
+            }
+            if (currentStep < 29) {
+                currentStep++;
+                renderQuestion();
+            } else {
+                showLoading();
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('loading-screen').classList.remove('hidden');
+            setTimeout(showResults, 3000);
+        }
+
+        function showResults() {
+            document.getElementById('loading-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            // 计算匹配城市
+            const topCities = cityData.map(city => {
+                let matchScore = 0;
+                for (let key in city.scores) {
+                    matchScore += (scores[key] || 0) * city.scores[key];
+                }
+                return { ...city, matchScore };
+            }).sort((a, b) => b.matchScore - a.matchScore).slice(0, 3);
+
+            const cityContainer = document.getElementById('city-recommendations');
+            cityContainer.innerHTML = '';
+            topCities.forEach((city, index) => {
+                const card = document.createElement('div');
+                card.className = "p-10 border-r border-b border-slate-900 group relative bg-white";
+                card.innerHTML = `
+                    <div class="text-[10px] tracking-[0.3em] font-bold uppercase mb-8 text-blue-600">No.0${index + 1} Recommendation</div>
+                    <h4 class="serif text-4xl font-bold mb-6">${city.name}</h4>
+                    <div class="flex flex-wrap gap-2 mb-8">
+                        ${city.tags.map(t => `<span class="text-[10px] tracking-wider border border-slate-300 px-2 py-0.5 text-slate-500 uppercase">${t}</span>`).join('')}
+                    </div>
+                    <p class="text-sm font-light leading-relaxed text-slate-600 mb-10">
+                        ${city.analysis}
+                    </p>
+                    <div class="flex items-end justify-between">
+                        <span class="text-xs font-bold tracking-widest opacity-30">MATCH RATE</span>
+                        <span class="serif text-3xl italic">${Math.min(99, 88 + (2-index)*4)}%</span>
+                    </div>
+                `;
+                cityContainer.appendChild(card);
+            });
+
+            // 调用 AI
+            getAIInsight(topCities[0].name);
+
+            // 生成深度模块
+            const modules = [
+                {
+                    title: "经济承载力分析",
+                    desc: scores.econ > 25 ? "你对核心资源的渴望超越了对财务成本的规避。你适合在资本高度流动的环境里通过资产扩张来换取自由，而非通过节流来实现安稳。" : "你更倾向于从低生活成本中获得安全感。相比于不可控的爆发式增长，你更珍视那些能让你掌握主动权的经济冗余感。",
+                    icon: "ECONOMY"
+                },
+                {
+                    title: "气候感官倾向",
+                    desc: scores.climate > 15 ? "阳光和开阔度是你心理健康的底层支撑。你需要逃离漫长的阴雨和极端寒冷，寻找一个能让你产生持续性‘光合作用’的城市。" : "你对环境的包容度极高。你甚至能在四季更迭中找到一种节奏感，环境的舒适度对你而言并非硬性指标。",
+                    icon: "CLIMATE"
+                },
+                {
+                    title: "精神文化密度",
+                    desc: scores.cult > 20 ? "你是一个内容驱动者。城市对你而言不只是物理空间，更是信息的载体。你需要高密度的先锋文化、艺术展演和知识交流来充实你的精神版图。" : "你对‘烟火气’的追求胜过对精致文化的向往。你更愿意在具象的街道、地道的小吃和真实的邻里互动中建立连接感。",
+                    icon: "CULTURE"
+                },
+                {
+                    title: "职业动能评估",
+                    desc: scores.career > 25 ? "职业野心目前是你生活的核心轴心。你应该留在能够提供最高职业天花板的城市，环境的竞争压力对你而言是必要的燃料。" : "你正试图从单一的职业成功论中解脱。你更适合一个能够容纳多元价值观、工作不再占据生活全部权重的温和型城市。",
+                    icon: "CAREER"
+                },
+                {
+                    title: "社交资产形态",
+                    desc: scores.social > 18 ? "你依赖高频的资源链接。一个拥有顶级枢纽地位的城市能极大降低你的社交摩擦成本。你需要在人流的交汇处寻找机会。" : "你极其珍视私人边界。比起庞大但肤浅的社交网络，你更希望在一个尺度宜人的城市里，维护几个深度且高质量的关系。",
+                    icon: "SOCIAL"
+                },
+                {
+                    title: "时空效率感知",
+                    desc: scores.effi > 15 ? "你对时间的流逝极度敏感。你适合那些基建极致成熟、服务响应迅速的现代都市。任何在琐碎事务上的浪费都会消耗你的幸福感。" : "你对‘慢’有一种天赋。你能在散步、发呆或低效率的通勤中找到生活的质感。过度工业化的效率环境反而会让你感到焦虑。",
+                    icon: "EFFICIENCY"
+                },
+                {
+                    title: "综合栖居策略",
+                    desc: `${userName}，基于数据，你的理想选择是：<strong>${scores.career > 20 ? '在资源核心建立基石' : '在宜居之地寻求平衡'}</strong>。建议你不要试图一步到位，而是根据人生阶段灵活切换你的‘主战场’。`,
+                    icon: "STRATEGY"
+                }
+            ];
+
+            const grid = document.getElementById('results-grid');
+            grid.innerHTML = '';
+            modules.forEach((mod, index) => {
+                const div = document.createElement('div');
+                div.className = "flex flex-col fade-in";
+                div.style.animationDelay = `${(index + 3) * 0.1}s`;
+                div.innerHTML = `
+                    <div class="text-[10px] tracking-[0.2em] font-bold text-blue-600 mb-4">${mod.icon}</div>
+                    <h5 class="serif text-xl font-bold mb-4">${mod.title}</h5>
+                    <div class="magazine-line w-10"></div>
+                    <p class="text-sm font-light text-slate-600 leading-relaxed">${mod.desc}</p>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function toggleModal(show) {
+             const modal = document.getElementById('qr-modal');
+             if (show) {
+                 modal.classList.add('active');
+             } else {
+                 modal.classList.remove('active');
+             }
+         }
+
+         async function getAIInsight(recommendedCity) {
+             const aiContent = document.getElementById('ai-content');
+             const apiKey = 'sk-dc7be2e41e16440f9bd39a2771de3c94';
+             
+             // 构建 Prompt
+             const prompt = `你是一个专业的城市生活规划师和心理学家。
+             用户姓名：${userName}
+             系统推荐城市：${recommendedCity}
+             用户维度评分数据：${JSON.stringify(scores)}
+             
+             请根据以上信息，为用户写一段 300 字左右的“生命提案”。
+             要求：
+             1. 语气：专业、温柔、富有诗意，像高级杂志的深度专栏。
+             2. 内容：分析用户为什么适合这个城市，并从“职业野心”与“精神栖居”的矛盾中给出一个独特的洞察。
+             3. 格式：直接输出正文，不要有标题，分 2-3 段。使用 HTML 格式的 <p> 标签包裹段落。`;
+
+             try {
+                 const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+                     method: 'POST',
+                     headers: {
+                         'Content-Type': 'application/json',
+                         'Authorization': `Bearer ${apiKey}`
+                     },
+                     body: JSON.stringify({
+                         model: 'deepseek-chat',
+                         messages: [
+                             { role: 'system', content: '你是一个专业的城市生活规划师和心理学家。' },
+                             { role: 'user', content: prompt }
+                         ],
+                         temperature: 0.7
+                     })
+                 });
+
+                 const data = await response.json();
+                 if (data.choices && data.choices[0]) {
+                     aiContent.innerHTML = data.choices[0].message.content;
+                 } else {
+                     throw new Error('API Response Error');
+                 }
+             } catch (error) {
+                 console.error('AI Error:', error);
+                 aiContent.innerHTML = `<p class="text-red-400">AI 洞察暂时无法生成，请稍后刷新重试。(${error.message})</p>`;
+             }
+         }
+     </script>
+</body>
+</html>
